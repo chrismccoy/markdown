@@ -1,0 +1,355 @@
+doctype html
+html
+  head
+    title Markdown Paste
+    style.
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+        margin: 0;
+        padding: 0;
+        background: #2e3440;
+        color: #d8dee9;
+        font-size: 17px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100vh;
+      }
+
+      .wrapper {
+        width: 100%;
+        max-width: 620px;
+        padding: 0 20px;
+      }
+
+      .card {
+        background: rgba(0, 0, 0, 0.15);
+        border: 1px solid rgba(136, 192, 208, 0.4);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+
+      .tabs {
+        display: flex;
+        background: rgba(0, 0, 0, 0.25);
+        border-bottom: 1px solid rgba(136, 192, 208, 0.2);
+      }
+
+      .tab {
+        flex: 1;
+        padding: 12px 0;
+        text-align: center;
+        font-size: 0.95rem;
+        font-weight: 500;
+        cursor: pointer;
+        background: transparent;
+        border: none;
+        border-bottom: 2px solid transparent;
+        color: rgba(216, 222, 233, 0.5);
+        transition: background 0.15s, color 0.15s, border-color 0.15s;
+        user-select: none;
+      }
+      .tab:hover {
+        color: rgba(216, 222, 233, 0.75);
+      }
+      .tab.active {
+        color: #eceff4;
+        border-bottom-color: #88c0d0;
+        background: rgba(136, 192, 208, 0.06);
+      }
+
+      .panel {
+        display: none;
+      }
+      .panel.active {
+        display: block;
+      }
+
+      .dropzone {
+        border: 2px dashed rgba(136, 192, 208, 0.3);
+        border-radius: 10px;
+        margin: 20px;
+        padding: 50px 40px;
+        text-align: center;
+        transition: border-color 0.2s, background 0.2s;
+        cursor: pointer;
+      }
+      .dropzone.dragover {
+        border-color: #88c0d0;
+        background: rgba(136, 192, 208, 0.08);
+      }
+      .dropzone.has-file {
+        border-color: #a3be8c;
+        background: rgba(163, 190, 140, 0.08);
+      }
+      .dropzone-icon {
+        font-size: 42px;
+        margin-bottom: 14px;
+        opacity: 0.6;
+      }
+      .dropzone h2 {
+        margin: 0 0 6px;
+        font-weight: 500;
+        font-size: 1.15rem;
+        color: #eceff4;
+      }
+      .dropzone p {
+        margin: 0;
+        font-size: 0.85rem;
+        opacity: 0.5;
+      }
+      .file-name {
+        margin-top: 14px;
+        font-size: 0.9rem;
+        color: #a3be8c;
+        word-break: break-all;
+        display: none;
+      }
+      .file-name.visible {
+        display: block;
+      }
+
+      .paste-area {
+        padding: 20px;
+      }
+      .paste-area textarea {
+        width: 100%;
+        min-height: 220px;
+        border: 1px solid rgba(136, 192, 208, 0.2);
+        border-radius: 8px;
+        font-family: SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+        font-size: 0.95rem;
+        padding: 16px 20px;
+        outline: none;
+        resize: vertical;
+        background: rgba(0, 0, 0, 0.2);
+        color: #d8dee9;
+      }
+      .paste-area textarea::placeholder {
+        opacity: 0.35;
+      }
+
+      .actions {
+        padding: 0 20px 20px;
+        display: flex;
+        gap: 12px;
+        justify-content: center;
+      }
+
+      .btn {
+        font-family: inherit;
+        font-size: 0.95rem;
+        padding: 10px 28px;
+        border-radius: 6px;
+        border: none;
+        cursor: pointer;
+        transition: background 0.15s, opacity 0.15s;
+      }
+      .btn-browse {
+        background: rgba(136, 192, 208, 0.15);
+        color: #88c0d0;
+        border: 1px solid rgba(136, 192, 208, 0.3);
+      }
+      .btn-browse:hover {
+        background: rgba(136, 192, 208, 0.25);
+      }
+      .btn-submit {
+        background: #5e81ac;
+        color: #eceff4;
+      }
+      .btn-submit:hover {
+        background: #6d8dba;
+      }
+      .btn-submit:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+      }
+
+      .error-msg {
+        margin-top: 10px;
+        color: #bf616a;
+        font-size: 0.85rem;
+        display: none;
+        text-align: center;
+      }
+      .error-msg.visible {
+        display: block;
+      }
+
+  body
+    .wrapper
+      form#form(method="post", action="/md/create")
+        input#file-input(
+          type="file",
+          accept=".md,.txt,.markdown,.mdown,.mkd,.mkdn,.text",
+          hidden
+        )
+        input#content-input(type="hidden", name="content")
+
+        .card
+          .tabs
+            .tab.active(data-panel="upload") Upload
+            .tab(data-panel="paste") Paste
+
+          .panel.active#panel-upload
+            .dropzone#dropzone
+              .dropzone-icon 📄
+              h2 Drop your markdown file here
+              p .md, .txt — or click browse
+              .file-name#file-name
+              .error-msg#upload-error
+            .actions
+              button.btn.btn-browse(type="button", id="browse-btn") Browse
+              button.btn.btn-submit(
+                type="submit",
+                id="upload-submit",
+                disabled
+              ) Upload
+
+          .panel#panel-paste
+            .paste-area
+              textarea#paste-editor(
+                placeholder="Paste your markdown here..."
+                rows="10"
+              )
+              .error-msg#paste-error
+            .actions
+              button.btn.btn-submit(
+                type="submit",
+                id="paste-submit",
+                disabled
+              ) Save
+
+    script(nonce=cspNonce).
+      (() => {
+        const tabs = document.querySelectorAll('.tab');
+        const panels = document.querySelectorAll('.panel');
+        const form = document.getElementById('form');
+        const fileInput = document.getElementById('file-input');
+        const contentInput = document.getElementById('content-input');
+        const dropzone = document.getElementById('dropzone');
+        const fileNameEl = document.getElementById('file-name');
+        const uploadError = document.getElementById('upload-error');
+        const browseBtn = document.getElementById('browse-btn');
+        const uploadSubmit = document.getElementById('upload-submit');
+        const pasteEditor = document.getElementById('paste-editor');
+        const pasteError = document.getElementById('paste-error');
+        const pasteSubmit = document.getElementById('paste-submit');
+
+        const MAX_SIZE = #{maxContentBytes};
+        let activePanel = 'upload';
+
+        tabs.forEach((tab) => {
+          tab.addEventListener('click', () => {
+            const target = tab.dataset.panel;
+            activePanel = target;
+
+            tabs.forEach((t) => t.classList.remove('active'));
+            tab.classList.add('active');
+
+            panels.forEach((p) => {
+              p.classList.toggle(
+                'active',
+                p.id === 'panel-' + target
+              );
+            });
+          });
+        });
+
+        function showUploadError(msg) {
+          uploadError.textContent = msg;
+          uploadError.classList.add('visible');
+        }
+
+        function clearUploadError() {
+          uploadError.classList.remove('visible');
+        }
+
+        function handleFile(file) {
+          clearUploadError();
+          fileNameEl.classList.remove('visible');
+          dropzone.classList.remove('has-file');
+          uploadSubmit.disabled = true;
+          contentInput.value = '';
+
+          if (!file) return;
+
+          if (file.size > MAX_SIZE) {
+            showUploadError(
+              'File too large (' +
+                (file.size / 1000).toFixed(1) +
+                ' KB). Max is ' +
+                MAX_SIZE / 1000 +
+                ' KB.'
+            );
+            return;
+          }
+
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            const text = e.target.result;
+            if (!text.trim()) {
+              showUploadError('File is empty.');
+              return;
+            }
+            contentInput.value = text;
+            fileNameEl.textContent = file.name;
+            fileNameEl.classList.add('visible');
+            dropzone.classList.add('has-file');
+            uploadSubmit.disabled = false;
+          };
+          reader.onerror = () => showUploadError('Could not read file.');
+          reader.readAsText(file);
+        }
+
+        ['dragenter', 'dragover'].forEach((evt) => {
+          dropzone.addEventListener(evt, (e) => {
+            e.preventDefault();
+            dropzone.classList.add('dragover');
+          });
+        });
+        ['dragleave', 'drop'].forEach((evt) => {
+          dropzone.addEventListener(evt, (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('dragover');
+          });
+        });
+        dropzone.addEventListener('drop', (e) => {
+          handleFile(e.dataTransfer.files[0]);
+        });
+        dropzone.addEventListener('click', () => fileInput.click());
+
+        browseBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          fileInput.click();
+        });
+        fileInput.addEventListener('change', () => {
+          handleFile(fileInput.files[0]);
+        });
+
+        pasteEditor.addEventListener('input', () => {
+          pasteError.classList.remove('visible');
+          pasteSubmit.disabled = !pasteEditor.value.trim();
+        });
+
+        form.addEventListener('submit', (e) => {
+          if (activePanel === 'upload') {
+            if (!contentInput.value.trim()) {
+              e.preventDefault();
+              showUploadError('Please select a file first.');
+            }
+          } else {
+            if (!pasteEditor.value.trim()) {
+              e.preventDefault();
+              pasteError.textContent = 'Paste some content first.';
+              pasteError.classList.add('visible');
+              return;
+            }
+            contentInput.value = pasteEditor.value;
+          }
+        });
+      })();

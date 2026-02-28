@@ -1,0 +1,4 @@
+db/db.sqlite
+package-lock.json
+node_modules/
+.env

@@ -1,0 +1,36 @@
+{
+  "name": "markdown",
+  "version": "1.0.0",
+  "description": "Markdown is a paste server for markdown files",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "build": "npm install && npm run migrate",
+    "migrate": "knex migrate:latest",
+    "db": "rm db/db.sqlite && npm run migrate",
+    "watch": "nodemon server.js",
+    "test": "node --test \"test/**/*.test.js\"",
+    "css:build": "tailwindcss -i src/admin.css -o public/css/admin.css --minify"
+  },
+  "dependencies": {
+    "body-parser": "^2.4.0",
+    "cookie-parser": "^1.4.7",
+    "csrf-csrf": "^4.0.3",
+    "dompurify": "^3.4.17",
+    "dotenv": "^18.0.9",
+    "express": "^5.3.0",
+    "express-session": "^1.19.0",
+    "helmet": "^8.3.0",
+    "knex": "^3.3.0",
+    "marked": "^15.0.12",
+    "nanoid": "^6.0.2",
+    "pug": "^3.0.4",
+    "sqlite3": "^6.0.1"
+  },
+  "devDependencies": {
+    "jsdom": "^30.1.3",
+    "nodemon": "^3.1.14",
+    "supertest": "^7.3.1",
+    "tailwindcss": "^3.4.19"
+  }
+}

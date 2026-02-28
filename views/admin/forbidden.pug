@@ -1,0 +1,59 @@
+doctype html
+html(lang="en")
+  head
+    meta(charset="UTF-8")
+    meta(name="viewport" content="width=device-width, initial-scale=1.0")
+    link(rel="icon" href="data:,")
+    title Access denied — #{site.name}
+    style.
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        background: #0d1117;
+        color: #e5e7eb;
+        font-family: Inter, system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        width: 100%;
+        max-width: 24rem;
+        padding: 1.75rem;
+        text-align: center;
+        background: #161b22;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 1rem;
+      }
+      .tile {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 5rem;
+        height: 5rem;
+        margin-bottom: 1.5rem;
+        border-radius: 1rem;
+        background: rgba(245, 158, 11, 0.1);
+        color: #fbbf24;
+      }
+      .tile svg { width: 2.5rem; height: 2.5rem; }
+      h1 {
+        margin: 0 0 0.75rem;
+        font-size: 1.5rem;
+        line-height: 2rem;
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        color: #fff;
+      }
+      p { margin: 0; font-size: 0.875rem; line-height: 1.25rem; color: #9ca3af; }
+  body
+    main
+      div.tile
+        svg(viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true")
+          path(d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z")
+          path(d="M12 3v18c-4-2-7-5.5-7-10V6l7-3z" fill="currentColor" stroke="none")
+      h1 Access denied
+      p This address is not on the allow list for this install.
