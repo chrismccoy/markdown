@@ -93,6 +93,22 @@ test("#1 paste HTML is sanitized before it reaches the page", async () => {
   assert.strictEqual(output.querySelector("[onerror]"), null);
 });
 
+test("paste links render with rel nofollow ugc", async () => {
+  const md = createMarkdown({ content: "[spam](https://example.com) and <a href=\"https://example.org\" rel=\"follow\">raw</a>\n" });
+  await md.save();
+  const res = await request(app).get(`/md/${md.key}.md`);
+
+  const dom = new JSDOM(res.text, { runScripts: "outside-only", url: "http://localhost/" });
+  dom.window.eval(MARKED_JS);
+  dom.window.eval(PURIFY_JS);
+  for (const script of dom.window.document.querySelectorAll("script:not([src])")) {
+    dom.window.eval(script.textContent);
+  }
+  const links = dom.window.document.querySelectorAll("#md-output a");
+  assert.strictEqual(links.length, 2);
+  for (const a of links) assert.strictEqual(a.getAttribute("rel"), "nofollow ugc noopener noreferrer");
+});
+
 test("#1 public pages send a CSP whose script-src needs a nonce", async () => {
   const md = createMarkdown({ content: "x" });
   await md.save();

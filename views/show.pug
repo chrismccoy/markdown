@@ -2,6 +2,7 @@ doctype html
 html
   head
     title Markdown Paste
+    meta(name="robots" content="noindex, nofollow")
     style.
       * {
         box-sizing: border-box;
@@ -247,5 +248,8 @@ html
 
     script(src="/vendor/marked.umd.js")
     script(src="/vendor/purify.min.js")
-    script(nonce=cspNonce)
-      | document.getElementById('md-output').innerHTML = DOMPurify.sanitize(marked.parse(document.getElementById('md-source').textContent));
+    script(nonce=cspNonce).
+      DOMPurify.addHook('afterSanitizeAttributes', function (n) {
+        if (n.tagName === 'A') n.setAttribute('rel', 'nofollow ugc noopener noreferrer');
+      });
+      document.getElementById('md-output').innerHTML = DOMPurify.sanitize(marked.parse(document.getElementById('md-source').textContent));

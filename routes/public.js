@@ -110,6 +110,11 @@ const createMarkdownController = (req, resp, next) => ({
 
 const router = express.Router();
 
+router.use('/md', (_req, res, next) => {
+  res.set('X-Robots-Tag', 'noindex, nofollow');
+  next();
+});
+
 const handle = (action) => (req, res, next) => createMarkdownController(req, res, next).handle(action);
 
 router.get('/',               handle('new'));

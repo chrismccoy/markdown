@@ -59,6 +59,25 @@ test("old raw URL 301s to the .md raw URL", async () => {
   assert.strictEqual(res.headers.location, `/md/raw/${key}.md`);
 });
 
+test("paste URLs send X-Robots-Tag noindex, nofollow", async () => {
+  const key = keyOf(await create("[spam](https://example.com)\n"));
+  for (const url of [`/md/${key}.md`, `/md/raw/${key}.md`, `/md/${key}`, `/md/${key}/raw`, "/md/doesnotexist.md"]) {
+    const res = await request(app).get(url);
+    assert.strictEqual(res.headers["x-robots-tag"], "noindex, nofollow", url);
+  }
+});
+
+test("show page has a robots noindex meta tag", async () => {
+  const key = keyOf(await create("# Hi\n"));
+  const page = await request(app).get(`/md/${key}.md`);
+  assert.ok(page.text.includes('<meta name="robots" content="noindex, nofollow">'));
+});
+
+test("home page stays indexable", async () => {
+  const res = await request(app).get("/");
+  assert.strictEqual(res.headers["x-robots-tag"], undefined);
+});
+
 test("show page links to the .md raw URL", async () => {
   const key = keyOf(await create("# Hi\n"));
   const page = await request(app).get(`/md/${key}.md`);
