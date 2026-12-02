@@ -76,6 +76,15 @@ test("show page has a robots noindex meta tag", async () => {
 test("home page stays indexable", async () => {
   const res = await request(app).get("/");
   assert.strictEqual(res.headers["x-robots-tag"], undefined);
+  assert.doesNotMatch(res.text, /name="robots"/);
+});
+
+test("error pages carry the robots noindex meta tag", async () => {
+  for (const url of ["/md/doesnotexist.md", "/nope"]) {
+    const res = await request(app).get(url);
+    assert.strictEqual(res.status, 404, url);
+    assert.ok(res.text.includes('<meta name="robots" content="noindex">'), url);
+  }
 });
 
 test("show page links to the .md raw URL", async () => {

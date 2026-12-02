@@ -1,5 +1,6 @@
 const path = require("path");
 const { normalizeIp, parseEntry, matchesAny } = require("../lib/ipRange");
+const noStore = require("./noStore");
 
 const refuseWithText = (req, res) => {
   res.type("text/plain").send("Forbidden");
@@ -15,9 +16,7 @@ const adminAllowList = (allowed, { refuse = refuseWithText } = {}) => {
     if (matchesAny(entries, address)) return next();
 
     res.status(403);
-    res.set("Cache-Control", "no-store");
-    res.set("X-Robots-Tag", "noindex");
-    return refuse(req, res, address);
+    return noStore(req, res, () => refuse(req, res, address));
   };
 };
 

@@ -76,3 +76,33 @@ test("admin pages get the strict CSP; public pages get the nonce CSP", async () 
   const pub = await request(app).get("/");
   assert.match(pub.headers["content-security-policy"], /script-src 'self' 'nonce-[^']+'/);
 });
+
+const assertNoindex = (res, label) => {
+  assert.strictEqual(res.headers["cache-control"], "no-store", label);
+  assert.strictEqual(res.headers["x-robots-tag"], "noindex", label);
+};
+
+test("admin responses send no-store and noindex", async () => {
+  assertNoindex(await request(app).get("/admin"), "GET /admin");
+  assertNoindex(await request(app).get("/admin/nope"), "GET /admin/nope");
+  assertNoindex(await request(app).post("/admin/login").type("form").send({}), "POST /admin/login without csrf");
+  assertNoindex(await login(request.agent(app), { password: "nope" }), "failed login");
+  const a = request.agent(app);
+  assertNoindex(await login(a), "login");
+  assertNoindex(await a.get("/admin"), "dashboard");
+  assertNoindex(await a.get("/admin/page/999"), "dashboard 404");
+});
+
+test("admin pages carry the robots noindex meta tag", async () => {
+  const a = request.agent(app);
+  const pages = {
+    login: await a.get("/admin/login"),
+    "failed login": await login(request.agent(app), { password: "nope" }),
+    "admin 404": await a.get("/admin/nope"),
+  };
+  await login(a);
+  pages.dashboard = await a.get("/admin");
+  for (const [label, res] of Object.entries(pages)) {
+    assert.ok(res.text.includes('<meta name="robots" content="noindex">'), label);
+  }
+});

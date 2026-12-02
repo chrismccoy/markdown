@@ -11,6 +11,7 @@ const adminRoutes = require('./routes/admin');
 const { createCsrf } = require('./middleware/csrf');
 const { createErrorHandler, notFoundHandler, wantsJson } = require('./middleware/errors');
 const { adminAllowList, guardPaths } = require('./middleware/adminAllowList');
+const noStore = require('./middleware/noStore');
 const format = require('./lib/format');
 const { KnexSessionStore } = require('./lib/sessionStore');
 const { db } = require('./db');
@@ -99,6 +100,7 @@ app.use(publicRoutes);
 
 app.use(
   '/admin',
+  noStore,
   helmet({
     contentSecurityPolicy: {
       directives: {

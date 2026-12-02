@@ -301,6 +301,7 @@ test("D1 D2 D3 D6 R1 R2 R4: refusal for an address not on the list", withApp(
     assert.ok(!body.includes("127.0.0.1"));
     assert.ok(!body.includes("ADMIN_ALLOWED_IPS"));
     assert.ok(!body.includes("/css/admin.css"));
+    assert.ok(body.includes('<meta name="robots" content="noindex">'));
     assert.strictEqual(res.headers.get("cache-control"), "no-store");
     assert.strictEqual(res.headers.get("x-robots-tag"), "noindex");
 
