@@ -13,6 +13,8 @@ process.env.DB_PATH = `${tmpDir}/db.sqlite`;
 for (const name of ["DISPLAY_TIME_ZONE", "TRUST_PROXY", "NODE_ENV", "ADMIN_ALLOWED_IPS"]) {
   process.env[name] = "";
 }
+process.env.TRUST_PROXY = "1";
+process.env.ADMIN_ALLOWED_IPS = "127.0.0.1, ::1";
 
 const { db } = require("../../db");
 

@@ -11,6 +11,7 @@ const adminRoutes = require('./routes/admin');
 const { createCsrf } = require('./middleware/csrf');
 const { createErrorHandler, notFoundHandler, wantsJson } = require('./middleware/errors');
 const { adminAllowList, guardPaths } = require('./middleware/adminAllowList');
+const sameOrigin = require('./middleware/sameOrigin');
 const noStore = require('./middleware/noStore');
 const format = require('./lib/format');
 const { KnexSessionStore } = require('./lib/sessionStore');
@@ -73,6 +74,9 @@ app.use(
       },
     },
     crossOriginEmbedderPolicy: false,
+    // helmet's default no-referrer makes browsers send Origin: null on the
+    // paste form POST, which sameOrigin refuses. same-origin keeps the real Origin.
+    referrerPolicy: { policy: 'same-origin' },
   })
 );
 
@@ -81,6 +85,10 @@ const adminGuard = adminAllowList(ADMIN_ALLOWED_IPS, { refuse: refuseAdmin });
 app.use('/admin', adminGuard);
 
 app.use(guardPaths(['/css/admin.css', '/js/admin.js'], adminGuard));
+
+const pasteGuard = adminAllowList(ADMIN_ALLOWED_IPS, { refuse: refuseAdmin, allowWhenEmpty: false });
+app.get('/', pasteGuard);
+app.post('/md/create', pasteGuard, sameOrigin);
 
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -158,6 +166,11 @@ app.use((_req, res) => {
 module.exports = app;
 
 if (require.main === module) {
+  if (ADMIN_ALLOWED_IPS.length === 0) {
+    console.warn(
+      'ADMIN_ALLOWED_IPS is empty, so paste creation is disabled for everyone. Set it to the addresses allowed to create pastes.'
+    );
+  }
   app.listen(PORT, BIND_IP, () => {
     console.log(`The app is running at http://${BIND_IP}:${PORT}`);
   });

@@ -20,6 +20,14 @@ test("GET / renders the new page", async () => {
   assert.strictEqual(res.status, 200);
 });
 
+test("public pages send Referrer-Policy same-origin", async () => {
+  const home = await request(app).get("/");
+  assert.strictEqual(home.headers["referrer-policy"], "same-origin");
+  const made = await create("# Hi\n");
+  const page = await request(app).get(`/md/${keyOf(made)}.md`);
+  assert.strictEqual(page.headers["referrer-policy"], "same-origin");
+});
+
 test("POST /md/create works without csrf or session", async () => {
   const res = await request(app).post("/md/create").type("form").send({ content: "# Hi\n" });
   assert.strictEqual(res.status, 302);
@@ -31,6 +39,27 @@ test("POST /md/create works without csrf or session", async () => {
   assert.strictEqual(raw.status, 200);
   assert.match(raw.headers["content-type"], /^text\/plain/);
   assert.strictEqual(raw.text, "# Hi\n");
+});
+
+test("create with a matching Origin succeeds", async () => {
+  const res = await request(app)
+    .post("/md/create")
+    .set("Host", "paste.example")
+    .set("Origin", "https://paste.example")
+    .type("form")
+    .send({ content: "# Hi\n" });
+  assert.strictEqual(res.status, 302);
+});
+
+test("create with a foreign Origin is refused", async () => {
+  const before = (await createMarkdown.list(1, 1)).total;
+  const res = await request(app)
+    .post("/md/create")
+    .set("Origin", "https://evil.example")
+    .type("form")
+    .send({ content: "# Hi\n" });
+  assert.strictEqual(res.status, 403);
+  assert.strictEqual((await createMarkdown.list(1, 1)).total, before);
 });
 
 test("blank content redirects home", async () => {

@@ -6,11 +6,11 @@ const refuseWithText = (req, res) => {
   res.type("text/plain").send("Forbidden");
 };
 
-const adminAllowList = (allowed, { refuse = refuseWithText } = {}) => {
+const adminAllowList = (allowed, { refuse = refuseWithText, allowWhenEmpty = true } = {}) => {
   const entries = allowed.map(parseEntry);
 
   return (req, res, next) => {
-    if (!entries.length) return next();
+    if (!entries.length && allowWhenEmpty) return next();
 
     const address = normalizeIp(req.ip);
     if (matchesAny(entries, address)) return next();

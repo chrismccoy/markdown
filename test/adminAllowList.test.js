@@ -5,9 +5,10 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const { spawn, spawnSync } = require("child_process");
-const { guardPaths } = require("../middleware/adminAllowList");
+const { adminAllowList, guardPaths } = require("../middleware/adminAllowList");
 const { ready, tmpDir } = require("./helpers/setup");
 const { db } = require("../db");
+const createMarkdown = require("../models/markdown");
 
 const ROOT = path.join(__dirname, "..");
 const SERVER = path.join(ROOT, "server.js");
@@ -23,7 +24,6 @@ const ADMIN_PATHS = [
   ["GET", "/css/admin.css", false],
   ["GET", "/js/admin.js", false],
 ];
-const PUBLIC_PATHS = ["/"];
 
 before(() => ready);
 after(() => db.destroy());
@@ -88,14 +88,16 @@ const startApp = async (env) => {
       if (Date.now() > deadline) throw new Error("server did not start");
     }
   }
-  const send = (method, url, { xff, json = false } = {}) =>
+  const send = (method, url, { xff, json = false, headers = {}, body } = {}) =>
     fetch(base + url, {
       method,
       redirect: "manual",
       headers: {
         ...(xff === undefined ? {} : { "X-Forwarded-For": xff }),
         ...(json ? { Accept: "application/json" } : {}),
+        ...headers,
       },
+      body,
     });
   const raw = (rawPath) =>
     new Promise((resolve, reject) => {
@@ -111,11 +113,29 @@ const startApp = async (env) => {
       req.on("error", reject);
       req.end();
     });
+  const post = (urlPath, body) =>
+    new Promise((resolve, reject) => {
+      const req = http.request(
+        {
+          host: "127.0.0.1",
+          port,
+          method: "POST",
+          path: urlPath,
+          headers: { "Content-Type": "application/x-www-form-urlencoded", "Content-Length": Buffer.byteLength(body) },
+        },
+        (res) => {
+          res.resume();
+          resolve(res.statusCode);
+        }
+      );
+      req.on("error", reject);
+      req.end(body);
+    });
   const stop = async () => {
     child.kill("SIGKILL");
     await exited;
   };
-  return { send, raw, stop };
+  return { send, raw, post, stop, stderr: () => stderr };
 };
 
 const runWithApp = async (env, fn) => {
@@ -408,18 +428,87 @@ test("D6: an allowed address still gets the admin script and stylesheet", withAp
   }
 ));
 
-test("D5: public paths behave as with no list", async () => {
-  const statuses = async (env) =>
-    runWithApp(env, async ({ send }) => {
-      const out = [];
-      for (const url of PUBLIC_PATHS) out.push((await send("GET", url)).status);
-      return out;
+test("D5: reading pastes stays public with or without a list", async () => {
+  const md = createMarkdown({ content: "# hi" });
+  await md.save();
+  for (const env of [{ ADMIN_ALLOWED_IPS: "203.0.113.4", TRUST_PROXY: "1" }, {}]) {
+    await runWithApp(env, async ({ send }) => {
+      assert.strictEqual((await send("GET", `/md/${md.key}.md`)).status, 200);
+      assert.strictEqual((await send("GET", `/md/raw/${md.key}.md`)).status, 200);
+      assert.strictEqual((await send("GET", `/md/${md.key}`)).status, 301);
+      assert.strictEqual((await send("GET", `/md/${md.key}/raw`)).status, 301);
     });
-  const open = await statuses({});
-  const restricted = await statuses({ ADMIN_ALLOWED_IPS: "203.0.113.4", TRUST_PROXY: "1" });
-  assert.deepStrictEqual(open, [200]);
-  assert.deepStrictEqual(restricted, open);
+  }
 });
+
+const EMPTY_WARNING = /ADMIN_ALLOWED_IPS is empty/;
+
+test("W1: an empty list warns at startup that paste creation is disabled", async () => {
+  await runWithApp({}, async ({ stderr }) => {
+    const deadline = Date.now() + 3000;
+    while (!EMPTY_WARNING.test(stderr()) && Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    assert.match(stderr(), EMPTY_WARNING);
+  });
+});
+
+test("W2: a set list does not warn", async () => {
+  await runWithApp({ ADMIN_ALLOWED_IPS: "127.0.0.1", TRUST_PROXY: "1" }, async ({ stderr }) => {
+    await new Promise((r) => setTimeout(r, 300));
+    assert.doesNotMatch(stderr(), EMPTY_WARNING);
+  });
+});
+
+test("P1: empty list refuses the paste form and create, admin stays open", withApp({}, async ({ send }) => {
+  const form = await send("GET", "/");
+  assert.strictEqual(form.status, 403);
+  assert.match(await form.text(), /<h1[^>]*>\s*Access denied\s*<\/h1>/);
+  assert.strictEqual(form.headers.get("cache-control"), "no-store");
+  assert.strictEqual((await send("POST", "/md/create")).status, 403);
+  assert.strictEqual((await send("GET", LOGIN)).status, 200);
+}));
+
+test("P2: a refused address gets Access denied on every paste path", withApp(
+  { ADMIN_ALLOWED_IPS: "203.0.113.4", TRUST_PROXY: "1" },
+  async ({ send, post }) => {
+    const before = (await createMarkdown.list(1, 1)).total;
+    for (const [method, url] of [
+      ["GET", "/"],
+      ["HEAD", "/"],
+      ["POST", "/md/create"],
+      ["POST", "/MD/CREATE"],
+      ["POST", "/md/create/"],
+    ]) {
+      assert.strictEqual((await send(method, url)).status, 403, `${method} ${url}`);
+    }
+    const big = await post("/md/create", "content=" + "a".repeat(700_000));
+    assert.strictEqual(big, 403);
+    const refused = await send("POST", "/md/create");
+    assert.strictEqual(refused.headers.get("cache-control"), "no-store");
+    assert.strictEqual((await createMarkdown.list(1, 1)).total, before);
+  }
+));
+
+test("P3: an allowed address gets the form and can create", withApp(
+  { ADMIN_ALLOWED_IPS: "203.0.113.4", TRUST_PROXY: "1" },
+  async ({ send }) => {
+    const xff = "203.0.113.4";
+    const form = await send("GET", "/", { xff });
+    assert.strictEqual(form.status, 200);
+    assert.ok((await form.text()).includes('action="/md/create"'));
+    const headers = { "Content-Type": "application/x-www-form-urlencoded" };
+    const created = await send("POST", "/md/create", { xff, headers, body: "content=%23+hi" });
+    assert.strictEqual(created.status, 302);
+    assert.match(created.headers.get("location"), /^\/md\/[\w-]{12}\.md$/);
+    const foreign = await send("POST", "/md/create", {
+      xff,
+      headers: { ...headers, Origin: "https://evil.example" },
+      body: "content=%23+hi",
+    });
+    assert.strictEqual(foreign.status, 403);
+  }
+));
 
 const runGuard = (guardFn, reqPath) => {
   const calls = [];
@@ -457,4 +546,40 @@ test("guardPaths: a decode error calls next", () => {
 test("guardPaths: the root path is kept and lowercased entries match", () => {
   assert.deepStrictEqual(runGuard(["/"], "/"), ["guard"]);
   assert.deepStrictEqual(runGuard(["/Js/Admin.JS"], "/js/admin.js"), ["guard"]);
+});
+
+const runAllowList = (allowed, options, ip) => {
+  const calls = [];
+  const res = {
+    statusCode: null,
+    headers: {},
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    set(name, value) {
+      this.headers[name] = value;
+      return this;
+    },
+  };
+  const refuse = () => calls.push("refuse");
+  const next = () => calls.push("next");
+  adminAllowList(allowed, { refuse, ...options })({ ip }, res, next);
+  return { calls, res };
+};
+
+test("allowWhenEmpty false refuses everyone when the list is empty", () => {
+  const { calls, res } = runAllowList([], { allowWhenEmpty: false }, "127.0.0.1");
+  assert.deepStrictEqual(calls, ["refuse"]);
+  assert.strictEqual(res.statusCode, 403);
+  assert.strictEqual(res.headers["Cache-Control"], "no-store");
+});
+
+test("allowWhenEmpty defaults to true: empty list calls next", () => {
+  assert.deepStrictEqual(runAllowList([], {}, "127.0.0.1").calls, ["next"]);
+});
+
+test("allowWhenEmpty false still allows a listed address", () => {
+  const { calls } = runAllowList(["203.0.113.4"], { allowWhenEmpty: false }, "203.0.113.4");
+  assert.deepStrictEqual(calls, ["next"]);
 });
