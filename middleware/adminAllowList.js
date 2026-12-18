@@ -6,7 +6,10 @@ const refuseWithText = (req, res) => {
   res.type("text/plain").send("Forbidden");
 };
 
-const adminAllowList = (allowed, { refuse = refuseWithText, allowWhenEmpty = true } = {}) => {
+const adminAllowList = (
+  allowed,
+  { refuse = refuseWithText, allowWhenEmpty = true } = {},
+) => {
   const entries = allowed.map(parseEntry);
 
   return (req, res, next) => {
@@ -31,7 +34,8 @@ const guardPaths = (urls, guard) => {
       return next();
     }
     let normalized = path.posix.normalize(decoded);
-    if (normalized.length > 1) normalized = normalized.replace(/\/+$/, "") || "/";
+    if (normalized.length > 1)
+      normalized = normalized.replace(/\/+$/, "") || "/";
     if (guarded.has(normalized.toLowerCase())) return guard(req, res, next);
     return next();
   };

@@ -1,8 +1,5 @@
-const { nanoid } = require('nanoid');
-const { db } = require('../db');
-
-
-
+const { nanoid } = require("nanoid");
+const { db } = require("../db");
 
 const round = (number, precision) => Number(number.toFixed(precision));
 
@@ -12,7 +9,8 @@ const YEAR_IN_MILLIS = DAY_IN_MILLIS * 365;
 const MAX_KEY_ATTEMPTS = 3;
 
 const isKeyCollision = (err) =>
-  err.code === "SQLITE_CONSTRAINT" && /UNIQUE constraint failed: markdowns\.key/.test(err.message);
+  err.code === "SQLITE_CONSTRAINT" &&
+  /UNIQUE constraint failed: markdowns\.key/.test(err.message);
 
 const createMarkdown = (data) => ({
   ...data,
@@ -27,11 +25,12 @@ const createMarkdown = (data) => ({
     const ttlInDays = ttlInSeconds / (DAY_IN_MILLIS / 1000);
     const ttlInYears = ttlInSeconds / (YEAR_IN_MILLIS / 1000);
 
-    if (ttlInSeconds < 60)        return `${round(ttlInSeconds, 0)} seconds`;
-    else if (ttlInSeconds < 3600) return `${round(ttlInSeconds / 60, 0)} minutes`;
-    else if (ttlInHours < 24)     return `${round(ttlInHours, 0)} hours`;
-    else if (ttlInDays < 365)     return `${round(ttlInDays, 0)} days`;
-    else                          return `${round(ttlInYears, 0)} years`;
+    if (ttlInSeconds < 60) return `${round(ttlInSeconds, 0)} seconds`;
+    else if (ttlInSeconds < 3600)
+      return `${round(ttlInSeconds / 60, 0)} minutes`;
+    else if (ttlInHours < 24) return `${round(ttlInHours, 0)} hours`;
+    else if (ttlInDays < 365) return `${round(ttlInDays, 0)} days`;
+    else return `${round(ttlInYears, 0)} years`;
   },
 
   get kbSize() {
@@ -87,7 +86,8 @@ const createMarkdown = (data) => ({
   },
 });
 
-const rowToMarkdown = (row) => createMarkdown({ ...row, expires_at: new Date(row.expires_at) });
+const rowToMarkdown = (row) =>
+  createMarkdown({ ...row, expires_at: new Date(row.expires_at) });
 
 createMarkdown.generateKey = () => nanoid(12);
 
@@ -116,7 +116,9 @@ createMarkdown.countAll = async () => {
 
 createMarkdown.list = async (page, perPage) => {
   if (!isPositiveInt(page) || !isPositiveInt(perPage)) {
-    throw new RangeError(`list needs positive integers, got page=${page} perPage=${perPage}`);
+    throw new RangeError(
+      `list needs positive integers, got page=${page} perPage=${perPage}`,
+    );
   }
 
   const [rows, total] = await Promise.all([
@@ -128,7 +130,11 @@ createMarkdown.list = async (page, perPage) => {
     createMarkdown.countAll(),
   ]);
 
-  return { markdowns: rows.map(rowToListItem), total, totalPages: Math.ceil(total / perPage) };
+  return {
+    markdowns: rows.map(rowToListItem),
+    total,
+    totalPages: Math.ceil(total / perPage),
+  };
 };
 
 createMarkdown.deleteAll = async () => db("markdowns").delete();

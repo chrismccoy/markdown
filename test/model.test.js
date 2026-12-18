@@ -10,8 +10,19 @@ after(() => db.destroy());
 
 const FUTURE = new Date(Date.now() + 86400 * 1000).toISOString();
 
-const insert = async ({ key, content = "x", created_at, expires_at = FUTURE }) => {
-  const [id] = await db("markdowns").insert({ key, uuid: key, content, expires_at, ...(created_at && { created_at }) });
+const insert = async ({
+  key,
+  content = "x",
+  created_at,
+  expires_at = FUTURE,
+}) => {
+  const [id] = await db("markdowns").insert({
+    key,
+    uuid: key,
+    content,
+    expires_at,
+    ...(created_at && { created_at }),
+  });
   return id;
 };
 
@@ -22,16 +33,25 @@ test("list orders newest first and paginates", async () => {
   const { markdowns, total, totalPages } = await createMarkdown.list(1, 2);
   assert.strictEqual(total, 3);
   assert.strictEqual(totalPages, 2);
-  assert.deepStrictEqual(markdowns.map((m) => m.created_at), ["2026-01-03 00:00:00", "2026-01-02 00:00:00"]);
+  assert.deepStrictEqual(
+    markdowns.map((m) => m.created_at),
+    ["2026-01-03 00:00:00", "2026-01-02 00:00:00"],
+  );
   const page2 = await createMarkdown.list(2, 2);
-  assert.deepStrictEqual(page2.markdowns.map((m) => m.key), ["a"]);
+  assert.deepStrictEqual(
+    page2.markdowns.map((m) => m.key),
+    ["a"],
+  );
 });
 
 test("list breaks created_at ties by id desc", async () => {
   await insert({ key: "first", created_at: "2026-01-01 00:00:00" });
   await insert({ key: "second", created_at: "2026-01-01 00:00:00" });
   const { markdowns } = await createMarkdown.list(1, 20);
-  assert.deepStrictEqual(markdowns.map((m) => m.key), ["second", "first"]);
+  assert.deepStrictEqual(
+    markdowns.map((m) => m.key),
+    ["second", "first"],
+  );
 });
 
 test("created_at is parsed as UTC", async () => {
@@ -48,8 +68,14 @@ test("a Markdown object builds its page and raw URLs from its key", () => {
 
 test("list rows carry sizeBytes, url, lineCount and isExpired", async () => {
   await insert({ key: "big", content: "é".repeat(1000) });
-  await insert({ key: "old", content: "a\nb\nc", expires_at: new Date(Date.now() - 1000).toISOString() });
-  const rows = Object.fromEntries((await createMarkdown.list(1, 20)).markdowns.map((m) => [m.key, m]));
+  await insert({
+    key: "old",
+    content: "a\nb\nc",
+    expires_at: new Date(Date.now() - 1000).toISOString(),
+  });
+  const rows = Object.fromEntries(
+    (await createMarkdown.list(1, 20)).markdowns.map((m) => [m.key, m]),
+  );
   assert.strictEqual(rows.big.sizeBytes, 2000);
   assert.strictEqual(rows.big.url, "/md/big.md");
   assert.strictEqual(rows.big.rawUrl, "/md/raw/big.md");

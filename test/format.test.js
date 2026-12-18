@@ -22,12 +22,18 @@ test("timeLeft covers never, expired and each unit", () => {
 
 test("timeLeft accepts a Date", () => {
   assert.strictEqual(timeLeft(new Date(Date.now() - 1000)), "expired");
-  assert.strictEqual(timeLeft(new Date(Date.now() + 7 * 86400 * 1000 + 500)), "7 days");
+  assert.strictEqual(
+    timeLeft(new Date(Date.now() + 7 * 86400 * 1000 + 500)),
+    "7 days",
+  );
 });
 
 test("dateTime shows a dash when missing", () => {
   assert.strictEqual(dateTime(null), "—");
-  assert.match(dateTime(new Date(Date.UTC(2030, 0, 1, 12))), /^1\/1\/2030, 7:00:00\sAM$/);
+  assert.match(
+    dateTime(new Date(Date.UTC(2030, 0, 1, 12))),
+    /^1\/1\/2030, 7:00:00\sAM$/,
+  );
 });
 
 test("formatSize has an MB step", () => {

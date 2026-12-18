@@ -34,7 +34,10 @@ test("wrong password -> 401 with message", async () => {
 });
 
 test("login without csrf -> 403", async () => {
-  const res = await request(app).post("/admin/login").type("form").send({ username: "admin", password: "pw" });
+  const res = await request(app)
+    .post("/admin/login")
+    .type("form")
+    .send({ username: "admin", password: "pw" });
   assert.strictEqual(res.status, 403);
 });
 
@@ -43,7 +46,9 @@ test("login sets markdown.sid; login then logout", async () => {
   const res = await login(a);
   assert.strictEqual(res.status, 302);
   assert.strictEqual(res.headers.location, "/admin");
-  assert.ok(res.headers["set-cookie"].some((c) => c.startsWith("markdown.sid=")));
+  assert.ok(
+    res.headers["set-cookie"].some((c) => c.startsWith("markdown.sid=")),
+  );
   assert.strictEqual((await a.get("/admin/login")).headers.location, "/admin");
   const t = await csrfFrom(a, "/admin");
   const out = await a.post("/admin/logout").type("form").send({ _csrf: t });
@@ -62,8 +67,14 @@ test("logout without session -> 401", async () => {
 test("unknown admin path -> admin 404 page, JSON when asked", async () => {
   const html = await request(app).get("/admin/nope");
   assert.strictEqual(html.status, 404);
-  assert.ok(html.text.includes("The markdown you're looking for doesn't exist or has expired."));
-  const json = await request(app).get("/admin/nope").set("Accept", "application/json");
+  assert.ok(
+    html.text.includes(
+      "The markdown you're looking for doesn't exist or has expired.",
+    ),
+  );
+  const json = await request(app)
+    .get("/admin/nope")
+    .set("Accept", "application/json");
   assert.strictEqual(json.status, 404);
   assert.ok(json.body.error);
 });
@@ -74,7 +85,10 @@ test("admin pages get the strict CSP; public pages get the nonce CSP", async () 
   assert.match(adminCsp, /script-src 'self'(;|$)/);
   assert.doesNotMatch(adminCsp, /nonce-/);
   const pub = await request(app).get("/");
-  assert.match(pub.headers["content-security-policy"], /script-src 'self' 'nonce-[^']+'/);
+  assert.match(
+    pub.headers["content-security-policy"],
+    /script-src 'self' 'nonce-[^']+'/,
+  );
 });
 
 const assertNoindex = (res, label) => {
@@ -85,8 +99,14 @@ const assertNoindex = (res, label) => {
 test("admin responses send no-store and noindex", async () => {
   assertNoindex(await request(app).get("/admin"), "GET /admin");
   assertNoindex(await request(app).get("/admin/nope"), "GET /admin/nope");
-  assertNoindex(await request(app).post("/admin/login").type("form").send({}), "POST /admin/login without csrf");
-  assertNoindex(await login(request.agent(app), { password: "nope" }), "failed login");
+  assertNoindex(
+    await request(app).post("/admin/login").type("form").send({}),
+    "POST /admin/login without csrf",
+  );
+  assertNoindex(
+    await login(request.agent(app), { password: "nope" }),
+    "failed login",
+  );
   const a = request.agent(app);
   assertNoindex(await login(a), "login");
   assertNoindex(await a.get("/admin"), "dashboard");
@@ -103,6 +123,9 @@ test("admin pages carry the robots noindex meta tag", async () => {
   await login(a);
   pages.dashboard = await a.get("/admin");
   for (const [label, res] of Object.entries(pages)) {
-    assert.ok(res.text.includes('<meta name="robots" content="noindex">'), label);
+    assert.ok(
+      res.text.includes('<meta name="robots" content="noindex">'),
+      label,
+    );
   }
 });

@@ -1,8 +1,5 @@
 module.exports = {
-  content: [
-    "./views/admin/**/*.pug",
-    "./public/js/admin.js",
-  ],
+  content: ["./views/admin/**/*.pug", "./public/js/admin.js"],
   theme: {
     extend: {
       colors: {

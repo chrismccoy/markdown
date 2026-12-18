@@ -36,7 +36,8 @@ const defaultsFor = (statusCode) => {
 
 const respond = (req, res, statusCode, message) => {
   const defaults = defaultsFor(statusCode);
-  const body = statusCode === 404 ? defaults.message : message || defaults.message;
+  const body =
+    statusCode === 404 ? defaults.message : message || defaults.message;
 
   if (wantsJson(req)) {
     return res.status(statusCode).json({ error: body });
@@ -49,16 +50,18 @@ const respond = (req, res, statusCode, message) => {
   });
 };
 
-const createErrorHandler = ({ logger = console } = {}) => (err, req, res, next) => {
-  if (res.headersSent) return next(err);
+const createErrorHandler =
+  ({ logger = console } = {}) =>
+  (err, req, res, next) => {
+    if (res.headersSent) return next(err);
 
-  if (err instanceof AppError) {
-    return respond(req, res, err.statusCode, err.message);
-  }
+    if (err instanceof AppError) {
+      return respond(req, res, err.statusCode, err.message);
+    }
 
-  logger.error(err.stack);
-  respond(req, res, 500);
-};
+    logger.error(err.stack);
+    respond(req, res, 500);
+  };
 
 const notFoundHandler = (req, res) => respond(req, res, 404);
 

@@ -5,7 +5,7 @@ const { AppError } = require("../lib/errors");
 
 const run = (headers) => {
   const lower = Object.fromEntries(
-    Object.entries(headers).map(([key, value]) => [key.toLowerCase(), value])
+    Object.entries(headers).map(([key, value]) => [key.toLowerCase(), value]),
   );
   const req = { headers: lower, get: (name) => lower[name.toLowerCase()] };
   const calls = [];
@@ -26,11 +26,17 @@ test("no Origin header passes", () => {
 });
 
 test("Origin matching Host passes", () => {
-  assert.deepEqual(run({ Origin: "https://paste.example", Host: "paste.example" }), []);
+  assert.deepEqual(
+    run({ Origin: "https://paste.example", Host: "paste.example" }),
+    [],
+  );
 });
 
 test("Origin matching Host with port passes", () => {
-  assert.deepEqual(run({ Origin: "http://127.0.0.1:3011", Host: "127.0.0.1:3011" }), []);
+  assert.deepEqual(
+    run({ Origin: "http://127.0.0.1:3011", Host: "127.0.0.1:3011" }),
+    [],
+  );
 });
 
 test("foreign Origin is refused", () => {

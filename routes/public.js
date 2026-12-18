@@ -1,9 +1,10 @@
-const express = require('express');
-const createMarkdown = require('../models/markdown');
-const { MAX_CONTENT_BYTES } = require('../config');
-const { AppError, ContentTooLargeError } = require('../lib/errors');
+const express = require("express");
+const createMarkdown = require("../models/markdown");
+const { MAX_CONTENT_BYTES } = require("../config");
+const { AppError, ContentTooLargeError } = require("../lib/errors");
 
-const contentBytes = (content) => Buffer.byteLength(content.replace(/\r\n/g, "\n"));
+const contentBytes = (content) =>
+  Buffer.byteLength(content.replace(/\r\n/g, "\n"));
 
 let ticks = 0;
 
@@ -95,33 +96,38 @@ const createMarkdownController = (req, resp, next) => ({
       throw new AppError("Content must be a single text field.", 400);
     }
     if (!content.trim()) return this.redirect("/");
-    if (contentBytes(content) > MAX_CONTENT_BYTES) throw new ContentTooLargeError(MAX_CONTENT_BYTES);
+    if (contentBytes(content) > MAX_CONTENT_BYTES)
+      throw new ContentTooLargeError(MAX_CONTENT_BYTES);
 
     const markdown = createMarkdown({ content });
     await markdown.save();
     this.redirect(markdown.url);
 
-    periodically(async () => {
-      const count = await createMarkdown.deleteExpired();
-      console.log(`Deleting old markdown: ${count}`);
-    }, { every: 100 }).catch((err) => console.error(err));
+    periodically(
+      async () => {
+        const count = await createMarkdown.deleteExpired();
+        console.log(`Deleting old markdown: ${count}`);
+      },
+      { every: 100 },
+    ).catch((err) => console.error(err));
   },
 });
 
 const router = express.Router();
 
-router.use('/md', (_req, res, next) => {
-  res.set('X-Robots-Tag', 'noindex, nofollow');
+router.use("/md", (_req, res, next) => {
+  res.set("X-Robots-Tag", "noindex, nofollow");
   next();
 });
 
-const handle = (action) => (req, res, next) => createMarkdownController(req, res, next).handle(action);
+const handle = (action) => (req, res, next) =>
+  createMarkdownController(req, res, next).handle(action);
 
-router.get('/',               handle('new'));
-router.get('/md/raw/:key.md', handle('raw'));
-router.get('/md/:key.md',     handle('show'));
-router.get('/md/:key/raw',    handle('redirectToRaw'));
-router.get('/md/:key',        handle('redirectToShow'));
-router.post('/md/create',     handle('create'));
+router.get("/", handle("new"));
+router.get("/md/raw/:key.md", handle("raw"));
+router.get("/md/:key.md", handle("show"));
+router.get("/md/:key/raw", handle("redirectToRaw"));
+router.get("/md/:key", handle("redirectToShow"));
+router.post("/md/create", handle("create"));
 
 module.exports = router;

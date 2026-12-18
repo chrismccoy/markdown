@@ -14,7 +14,10 @@ test("11th login attempt -> 429 with Retry-After", async () => {
   const t = await csrfFrom(a, "/admin/login");
   let res;
   for (let i = 0; i < 11; i++) {
-    res = await a.post("/admin/login").type("form").send({ username: "x", password: "x", _csrf: t });
+    res = await a
+      .post("/admin/login")
+      .type("form")
+      .send({ username: "x", password: "x", _csrf: t });
     if (i < 10) assert.strictEqual(res.status, 401, `attempt ${i + 1}`);
   }
   assert.strictEqual(res.status, 429);

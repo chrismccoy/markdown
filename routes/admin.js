@@ -21,7 +21,8 @@ const loginLimiter = createRateLimiter({
   max: LOGIN_RATE_LIMIT_MAX,
 });
 
-const pageUrl = (page) => (page === 1 ? DASHBOARD_PATH : `${DASHBOARD_PATH}/page/${page}`);
+const pageUrl = (page) =>
+  page === 1 ? DASHBOARD_PATH : `${DASHBOARD_PATH}/page/${page}`;
 
 const parsePageParam = (param) => {
   if (param === undefined) return 1;
@@ -65,11 +66,21 @@ router.post("/admin/logout", requireAdmin, (req, res, next) => {
 
 const renderDashboard = async (req, res) => {
   const page = parsePageParam(req.params.page);
-  if (req.params.page !== undefined && page === 1) return res.redirect(301, pageUrl(1));
+  if (req.params.page !== undefined && page === 1)
+    return res.redirect(301, pageUrl(1));
 
-  const { markdowns, total, totalPages } = await createMarkdown.list(page, PER_PAGE);
+  const { markdowns, total, totalPages } = await createMarkdown.list(
+    page,
+    PER_PAGE,
+  );
   if (page > Math.max(totalPages, 1)) throw new NotFoundError();
-  res.render("admin/dashboard", { markdowns, total, page, totalPages, pageUrl });
+  res.render("admin/dashboard", {
+    markdowns,
+    total,
+    page,
+    totalPages,
+    pageUrl,
+  });
 };
 
 router.get(DASHBOARD_PATH, requireAdmin, renderDashboard);

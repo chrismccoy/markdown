@@ -35,7 +35,9 @@ test("admin lists and deletes", async () => {
   assert.ok(list.text.includes(`href="/md/${md.key}.md"`));
   assert.match(list.text, /id="markdownCount"[^>]*>\s*1 total/);
 
-  const del = await agent.delete(`/admin/markdowns/${md.id}`).set("x-csrf-token", token);
+  const del = await agent
+    .delete(`/admin/markdowns/${md.id}`)
+    .set("x-csrf-token", token);
   assert.strictEqual(del.status, 204);
 
   const gone = await agent.get(`/md/${md.key}.md`);
@@ -43,7 +45,9 @@ test("admin lists and deletes", async () => {
 });
 
 test("admin delete rejects a bad id with a JSON error", async () => {
-  const res = await agent.delete("/admin/markdowns/abc").set("x-csrf-token", token);
+  const res = await agent
+    .delete("/admin/markdowns/abc")
+    .set("x-csrf-token", token);
   assert.strictEqual(res.status, 400);
   assert.deepStrictEqual(res.body, { error: "Invalid ID" });
 });
@@ -58,17 +62,23 @@ test("admin delete without csrf token -> 403", async () => {
 test("delete without a session -> 401 JSON", async () => {
   const anon = request.agent(app);
   const t = await csrfFrom(anon, "/admin/login");
-  const res = await anon.delete("/admin/markdowns/1")
-    .set("x-csrf-token", t).set("Accept", "application/json");
+  const res = await anon
+    .delete("/admin/markdowns/1")
+    .set("x-csrf-token", t)
+    .set("Accept", "application/json");
   assert.strictEqual(res.status, 401);
   assert.ok(res.body.error);
 });
 
 test("delete with unsafe or missing id", async () => {
-  const big = await agent.delete("/admin/markdowns/99999999999999999999").set("x-csrf-token", token);
+  const big = await agent
+    .delete("/admin/markdowns/99999999999999999999")
+    .set("x-csrf-token", token);
   assert.strictEqual(big.status, 400);
   assert.deepStrictEqual(big.body, { error: "Invalid ID" });
-  const gone = await agent.delete("/admin/markdowns/987654").set("x-csrf-token", token);
+  const gone = await agent
+    .delete("/admin/markdowns/987654")
+    .set("x-csrf-token", token);
   assert.strictEqual(gone.status, 204);
 });
 
@@ -81,7 +91,9 @@ test("empty dashboard shows empty state", async () => {
 
 test("expired row is listed in red", async () => {
   await db("markdowns").insert({
-    key: "oldone", uuid: "oldone", content: "x",
+    key: "oldone",
+    uuid: "oldone",
+    content: "x",
     expires_at: new Date(Date.now() - 1000).toISOString(),
   });
   const res = await agent.get("/admin");
@@ -137,8 +149,10 @@ test("trash all needs csrf and a session", async () => {
 
   const anon = request.agent(app);
   const t = await csrfFrom(anon, "/admin/login");
-  const noSession = await anon.delete("/admin/markdowns")
-    .set("x-csrf-token", t).set("Accept", "application/json");
+  const noSession = await anon
+    .delete("/admin/markdowns")
+    .set("x-csrf-token", t)
+    .set("Accept", "application/json");
   assert.strictEqual(noSession.status, 401);
   assert.strictEqual(await createMarkdown.countAll(), 1);
 });
